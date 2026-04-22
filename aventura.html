@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Una aventura para ti</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --rose:#c9707a;--rose-light:#f2c4c8;--rose-pale:#fdf0f1;
+    --gold:#c8a96e;--cream:#faf6f0;--dark:#2a1f1f;--text:#5a3e3e;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Lato',sans-serif;background:var(--cream);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+  /* PETALS */
+  .petals-container{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:hidden;}
+  .petal{position:absolute;top:-40px;background:radial-gradient(ellipse at 30% 40%,#f4b8c0,#e87d8a60);border-radius:50% 0 50% 0;opacity:0;animation:fall linear infinite;}
+  @keyframes fall{0%{transform:translateY(0) rotate(0deg) translateX(0);opacity:.7}100%{transform:translateY(110vh) rotate(720deg) translateX(50px);opacity:0}}
+
+  /* SCREENS */
+  .screen{display:none;min-height:100vh;position:relative;z-index:1;flex-direction:column;align-items:center;justify-content:center;padding:36px 20px;text-align:center;animation:fadeIn .8s ease;}
+  .screen.active{display:flex;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+
+  /* DECORATIVES */
+  .deco-line{width:60px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:16px auto;}
+  .deco-diamond{display:flex;align-items:center;gap:10px;justify-content:center;margin:16px 0;}
+  .deco-diamond::before,.deco-diamond::after{content:'';display:block;width:40px;height:1px;}
+  .deco-diamond::before{background:linear-gradient(90deg,transparent,var(--gold));}
+  .deco-diamond::after{background:linear-gradient(90deg,var(--gold),transparent);}
+  .diamond-shape{width:7px;height:7px;background:var(--gold);transform:rotate(45deg);}
+
+  h1{font-family:'Cormorant Garamond',serif;font-size:clamp(2.2rem,8vw,3.6rem);font-weight:300;color:var(--dark);line-height:1.2;}
+  h1 em{color:var(--rose);font-style:italic;}
+  h2{font-family:'Cormorant Garamond',serif;font-size:clamp(1.4rem,5vw,2.1rem);font-weight:300;color:var(--dark);margin-bottom:4px;}
+  p{font-size:.93rem;line-height:1.85;color:var(--text);max-width:400px;font-weight:300;}
+
+  .card{background:white;border:1px solid #f0dede;border-radius:16px;padding:26px 22px;max-width:420px;width:100%;box-shadow:0 8px 40px rgba(180,100,100,.07);margin:14px 0;}
+  .riddle{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-style:italic;font-weight:300;color:var(--dark);line-height:1.9;background:var(--rose-pale);border-left:3px solid var(--rose-light);padding:16px 18px;border-radius:0 12px 12px 0;text-align:left;}
+
+  /* PASSWORD SCREEN */
+  .pw-hint{font-family:'Cormorant Garamond',serif;font-size:1.05rem;font-style:italic;color:var(--text);opacity:.75;margin-bottom:20px;line-height:1.7;}
+  .pw-input-wrap{position:relative;width:200px;margin:0 auto;}
+  .pw-input{
+    width:100%;text-align:center;
+    font-family:'Cormorant Garamond',serif;font-size:1.6rem;letter-spacing:.25em;
+    color:var(--dark);background:white;
+    border:none;border-bottom:2px solid var(--rose-light);
+    padding:10px 4px;outline:none;
+    transition:border-color .3s;
+  }
+  .pw-input:focus{border-color:var(--rose);}
+  .pw-input.error{border-color:#e05060;animation:shake .4s ease;}
+  .pw-input.success{border-color:var(--rose);}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+  .pw-error{font-size:.78rem;color:#e05060;margin-top:8px;height:16px;transition:opacity .3s;opacity:0;}
+  .pw-error.show{opacity:1;}
+  .pw-cursor{display:inline-block;width:2px;height:1.4em;background:var(--rose);vertical-align:middle;margin-left:2px;animation:blink 1s step-end infinite;}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+  /* INSTRUCTIONS */
+  .instruction-steps{display:flex;flex-direction:column;gap:14px;max-width:360px;width:100%;margin:6px 0;}
+  .istep{display:flex;align-items:flex-start;gap:14px;text-align:left;}
+  .istep-num{
+    min-width:28px;height:28px;border-radius:50%;
+    border:1.5px solid var(--rose);color:var(--rose);
+    font-family:'Cormorant Garamond',serif;font-size:1rem;
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;margin-top:1px;
+  }
+  .istep-text{font-size:.9rem;line-height:1.7;color:var(--text);font-weight:300;}
+  .istep-text strong{font-weight:400;color:var(--dark);}
+
+  /* WORD SEARCH */
+  .wordsearch-wrap{margin:14px auto;width:100%;max-width:380px;}
+  .ws-label{font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--rose);margin-bottom:8px;opacity:.8;}
+  .wordsearch-grid{display:grid;gap:3px;justify-content:center;margin:0 auto;}
+  .ws-cell{width:var(--cs,28px);height:var(--cs,28px);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:400;color:#c8aaaa;background:var(--rose-pale);border:1px solid #f0dede;border-radius:5px;transition:all .3s ease;user-select:none;}
+  .ws-cell.space{background:transparent!important;border:none!important;}
+  .ws-cell.lit{color:white;background:var(--rose);border-color:var(--rose);box-shadow:0 2px 10px rgba(201,112,122,.35);animation:cellPop .45s cubic-bezier(.34,1.56,.64,1);}
+  @keyframes cellPop{0%{transform:scale(.55)}100%{transform:scale(1)}}
+
+  .progress{display:flex;gap:10px;justify-content:center;margin:10px 0;}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--rose-light);transition:background .4s;}
+  .dot.done{background:var(--rose);}
+
+  .btn{display:inline-block;background:linear-gradient(135deg,var(--rose),#b85965);color:white;border:none;border-radius:50px;padding:14px 38px;font-family:'Lato',sans-serif;font-size:.83rem;font-weight:300;letter-spacing:.14em;cursor:pointer;margin-top:16px;transition:transform .2s,box-shadow .2s;box-shadow:0 4px 20px rgba(201,112,122,.3);text-transform:uppercase;}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(201,112,122,.4);}
+  .btn-ghost{background:transparent;color:var(--rose);border:1.5px solid var(--rose-light);box-shadow:none;margin-top:10px;}
+  .btn-ghost:hover{background:var(--rose-pale);box-shadow:none;}
+
+  /* SCANNER */
+  .scanner-area{width:190px;height:190px;border:2px solid var(--rose-light);border-radius:16px;margin:14px auto;display:flex;align-items:center;justify-content:center;flex-direction:column;background:var(--rose-pale);cursor:pointer;transition:all .3s;position:relative;overflow:hidden;gap:10px;}
+  .scanner-area:hover{border-color:var(--rose);background:white;}
+  .corner{position:absolute;width:20px;height:20px;border-color:var(--rose);border-style:solid;}
+  .corner.tl{top:8px;left:8px;border-width:3px 0 0 3px;}
+  .corner.tr{top:8px;right:8px;border-width:3px 3px 0 0;}
+  .corner.bl{bottom:8px;left:8px;border-width:0 0 3px 3px;}
+  .corner.br{bottom:8px;right:8px;border-width:0 3px 3px 0;}
+  .scan-line{position:absolute;width:80%;height:2px;background:linear-gradient(90deg,transparent,var(--rose),transparent);animation:scanAnim 2s ease-in-out infinite;}
+  @keyframes scanAnim{0%,100%{top:20%}50%{top:75%}}
+  .scanner-label{font-size:.72rem;color:var(--rose);letter-spacing:.12em;text-transform:uppercase;}
+  video.qr-video{width:100%;height:100%;object-fit:cover;border-radius:14px;display:none;}
+
+  .step-badge{display:inline-block;background:var(--rose);color:white;font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;padding:4px 14px;border-radius:50px;margin-bottom:10px;}
+  .final-phrase{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,7vw,3.2rem);font-weight:400;color:var(--rose);line-height:1.3;margin:20px 0;animation:glow 2s ease-in-out infinite alternate;}
+  @keyframes glow{from{text-shadow:0 0 20px rgba(201,112,122,.25)}to{text-shadow:0 0 50px rgba(201,112,122,.55)}}
+
+  .icon-wrap{display:flex;align-items:center;justify-content:center;margin-bottom:12px;}
+  .icon-ring{animation:floatRing 3s ease-in-out infinite alternate;}
+  @keyframes floatRing{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-8px) rotate(4deg)}}
+  .icon-rose{animation:floatRose 2.5s ease-in-out infinite alternate;}
+  @keyframes floatRose{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.06) rotate(3deg)}}
+  .reveal-line{width:40px;height:2px;background:var(--rose);margin:8px auto;animation:expandLine .6s ease forwards;}
+  @keyframes expandLine{from{width:0;opacity:0}to{width:40px;opacity:1}}
+  .small-note{font-size:.74rem;color:#a07070;margin-top:6px;font-style:italic;}
+
+  /* ===== MOBILE RESPONSIVE ===== */
+  @media (max-width: 430px){
+    .screen { padding: 28px 16px; justify-content: flex-start; padding-top: 48px; }
+    h1 { font-size: clamp(2rem, 9vw, 2.8rem); }
+    h2 { font-size: clamp(1.3rem, 6vw, 1.8rem); }
+    .card { padding: 20px 16px; }
+    .riddle { font-size: 1rem; padding: 14px 14px; line-height: 1.8; }
+    .ws-cell { width: 26px; height: 26px; font-size: .92rem; }
+    .wordsearch-grid { gap: 2px; }
+    .wordsearch-wrap { max-width: 100%; }
+    .scanner-area { width: 170px; height: 170px; }
+    .btn { padding: 13px 30px; font-size: .8rem; }
+    .instruction-steps { gap: 12px; }
+    .istep-text { font-size: .86rem; }
+    .pw-input { font-size: 1.4rem; }
+    .icon-wrap svg { width: 52px; height: 52px; }
+    .icon-ring { width: 64px !important; height: 64px !important; }
+    .final-phrase { font-size: clamp(1.7rem, 8vw, 2.6rem); }
+  }
+
+  @media (max-width: 360px){
+    .ws-cell { width: 23px; height: 23px; font-size: .82rem; }
+    .wordsearch-grid { gap: 2px; }
+  }
+
+  /* Prevent zoom on input focus iOS */
+  input { font-size: 16px !important; }
+  .pw-input { font-size: 1.4rem !important; }
+
+</style>
+</head>
+<body>
+
+<div class="petals-container" id="petals"></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="ico-rose" viewBox="0 0 64 64">
+      <g fill="none" stroke="var(--rose)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M32 52 C32 52 14 40 14 26 C14 18 22 12 32 16 C42 12 50 18 50 26 C50 40 32 52 32 52Z" fill="#fdf0f1"/>
+        <path d="M32 16 C32 16 26 22 26 28 C26 34 29 38 32 40 C35 38 38 34 38 28 C38 22 32 16 32 16Z" fill="#f2c4c8"/>
+        <path d="M32 52 L32 58"/><path d="M28 56 C28 56 24 54 24 50"/><path d="M36 56 C36 56 40 54 40 50"/>
+      </g>
+    </symbol>
+    <symbol id="ico-lock" viewBox="0 0 64 64">
+      <g fill="none" stroke="var(--rose)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="14" y="28" width="36" height="26" rx="5" fill="#fdf0f1"/>
+        <path d="M22 28 L22 20 C22 13 42 13 42 20 L42 28"/>
+        <circle cx="32" cy="41" r="4"/>
+        <line x1="32" y1="45" x2="32" y2="49"/>
+      </g>
+    </symbol>
+    <symbol id="ico-map" viewBox="0 0 64 64">
+      <g fill="none" stroke="var(--rose)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="10,12 24,8 40,16 54,12 54,52 40,56 24,48 10,52" fill="#fdf0f1"/>
+        <line x1="24" y1="8" x2="24" y2="48"/>
+        <line x1="40" y1="16" x2="40" y2="56"/>
+        <path d="M32 26 C32 26 26 32 26 37 C26 40.3 28.7 43 32 43 C35.3 43 38 40.3 38 37 C38 32 32 26 32 26Z"/>
+        <circle cx="32" cy="37" r="2.5" fill="var(--rose)"/>
+      </g>
+    </symbol>
+    <symbol id="ico-camera" viewBox="0 0 64 64">
+      <g fill="none" stroke="var(--rose)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="8" y="18" width="48" height="34" rx="5"/>
+        <circle cx="32" cy="35" r="10"/><circle cx="32" cy="35" r="5"/>
+        <path d="M22 18 L26 10 L38 10 L42 18"/>
+        <circle cx="50" cy="26" r="2" fill="var(--rose)"/>
+      </g>
+    </symbol>
+    <symbol id="ico-ring" viewBox="0 0 64 64">
+      <g fill="none" stroke="var(--rose)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="32" cy="38" r="16"/>
+        <path d="M24 22 L28 12 L36 12 L40 22"/>
+        <path d="M28 12 L32 8 L36 12"/>
+        <path d="M26 18 L38 18"/>
+        <circle cx="32" cy="38" r="6" stroke-dasharray="3 3"/>
+      </g>
+    </symbol>
+    <symbol id="ico-star" viewBox="0 0 64 64">
+      <g fill="none" stroke="var(--rose)" stroke-width="1.8" stroke-linecap="round">
+        <line x1="32" y1="10" x2="32" y2="20"/><line x1="32" y1="44" x2="32" y2="54"/>
+        <line x1="10" y1="32" x2="20" y2="32"/><line x1="44" y1="32" x2="54" y2="32"/>
+        <line x1="17" y1="17" x2="24" y2="24"/><line x1="40" y1="40" x2="47" y2="47"/>
+        <line x1="47" y1="17" x2="40" y2="24"/><line x1="24" y1="40" x2="17" y2="47"/>
+        <circle cx="32" cy="32" r="7" fill="#fdf0f1"/>
+      </g>
+    </symbol>
+    <symbol id="ico-check" viewBox="0 0 64 64">
+      <g fill="none" stroke="var(--rose)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="32" cy="32" r="20"/><polyline points="22,32 29,39 42,24"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ====== SCREEN: PASSWORD ====== -->
+<div class="screen active" id="screen-pw">
+  <div class="icon-wrap">
+    <svg width="64" height="64"><use href="#ico-lock"/></svg>
+  </div>
+  <h1>Acceso<br><em>restringido</em></h1>
+  <div class="deco-diamond"><div class="diamond-shape"></div></div>
+  <p class="pw-hint">El código de acceso es<br>la fecha en la que nos conocimos</p>
+  <div class="pw-input-wrap">
+    <input
+      class="pw-input"
+      id="pw-input"
+      type="text"
+      maxlength="8"
+      placeholder="· · / · · / · · · ·"
+      autocomplete="off"
+      autocorrect="off"
+      spellcheck="false"
+      inputmode="numeric"
+      onkeydown="handlePwKey(event)"
+      oninput="formatPwInput(this)"
+    />
+  </div>
+  <div class="pw-error" id="pw-error">Código incorrecto. Inténtalo de nuevo.</div>
+  <button class="btn" onclick="checkPassword()" style="margin-top:24px;">Acceder</button>
+</div>
+
+<!-- ====== SCREEN: MESSAGE ====== -->
+<div class="screen" id="screen-msg">
+  <div class="icon-wrap">
+    <svg class="icon-rose" width="64" height="64"><use href="#ico-rose"/></svg>
+  </div>
+  <h2 style="margin-bottom:20px;">Hola, <em style="font-style:italic;color:var(--rose);">Lucía</em></h2>
+  <div class="deco-diamond"><div class="diamond-shape"></div></div>
+  <div class="card" style="text-align:left;">
+    <p style="font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-style:italic;font-weight:300;line-height:2;color:var(--dark);">
+      Te he preparado este juego con mucho cariño.<br><br>
+      Eres una chica increíble y muy especial, y me alegra muchísimo tenerte en mi vida.
+      Gracias por cada momento que pasamos juntos — soy muy feliz a tu lado.<br><br>
+      Espero que lo disfrutes y logres acabarlo.
+    </p>
+    <div class="deco-line" style="margin-top:20px;"></div>
+    <p style="text-align:right;font-family:'Cormorant Garamond',serif;font-size:1rem;font-style:italic;color:var(--rose);margin-top:12px;">Mucha suerte &nbsp;♥</p>
+  </div>
+  <button class="btn" onclick="showInstructions()">Continuar</button>
+</div>
+
+<!-- ====== SCREEN: INSTRUCTIONS ====== -->
+<div class="screen" id="screen-intro">
+  <div class="icon-wrap">
+    <svg width="64" height="64"><use href="#ico-map"/></svg>
+  </div>
+  <h1>Tu<br><em>misión</em></h1>
+  <div class="deco-diamond"><div class="diamond-shape"></div></div>
+  <p style="margin-bottom:20px;">He preparado esta aventura especial para ti. Esto es lo que tienes que hacer:</p>
+
+  <div class="instruction-steps">
+    <div class="istep">
+      <div class="istep-num">1</div>
+      <div class="istep-text">Lee la <strong>pista</strong> que aparece en pantalla. Es un acertijo que te llevará a un lugar de Valencia.</div>
+    </div>
+    <div class="istep">
+      <div class="istep-num">2</div>
+      <div class="istep-text"><strong>Sal a la calle</strong> y encuentra ese lugar. Busca bien, hay algo escondido allí.</div>
+    </div>
+    <div class="istep">
+      <div class="istep-num">3</div>
+      <div class="istep-text">Cuando lo encuentres, <strong>escanea el código QR</strong> con la cámara de esta pantalla.</div>
+    </div>
+    <div class="istep">
+      <div class="istep-num">4</div>
+      <div class="istep-text">Cada QR desvela <strong>una parte de un mensaje</strong> oculto. Son 3 pistas en total.</div>
+    </div>
+    <div class="istep">
+      <div class="istep-num">5</div>
+      <div class="istep-text">Al final del recorrido encontrarás <strong>la respuesta</strong> a todo esto.</div>
+    </div>
+  </div>
+
+  <button class="btn" onclick="goTo(1)" style="margin-top:24px;">Comenzar</button>
+</div>
+
+<!-- ====== SCREEN 1 ====== -->
+<div class="screen" id="screen-1">
+  <span class="step-badge">Pista 1 de 3</span>
+  <h2>Tu primera pista</h2>
+  <div class="deco-line"></div>
+  <div class="card">
+    <div class="riddle">
+      "Soy de piedra pero no soy muro,<br>
+      uno dos orillas desde hace siglos.<br>
+      El tiempo me construyó, el río me abraza,<br>
+      y en Valencia, soy el más antiguo de mi raza."
+    </div>
+    <p style="font-size:.82rem;margin-top:10px;">Encuentra ese lugar y busca el código QR escondido allí</p>
+  </div>
+  <div class="wordsearch-wrap">
+    <div class="ws-label">La frase se desvela con cada QR</div>
+    <div class="wordsearch-grid" id="grid-1"></div>
+  </div>
+  <div class="progress">
+    <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+  </div>
+  <div class="scanner-area" id="sa-1" onclick="startScan(1)">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+    <div class="scan-line"></div>
+    <video class="qr-video" id="qv-1" playsinline></video>
+    <div id="sui-1">
+      <svg width="36" height="36"><use href="#ico-camera"/></svg>
+      <div class="scanner-label">Escanear QR</div>
+    </div>
+  </div>
+  <p class="small-note">Toca el escáner cuando estés en el sitio</p>
+</div>
+
+<!-- ====== SCREEN 2 ====== -->
+<div class="screen" id="screen-2">
+  <span class="step-badge">Pista 2 de 3</span>
+  <div class="icon-wrap" style="margin-bottom:4px;">
+    <svg width="52" height="52" style="animation:burst .6s cubic-bezier(.34,1.56,.64,1)"><use href="#ico-star"/></svg>
+  </div>
+  <h2>Primera parte<br>descifrada</h2>
+  <div class="reveal-line"></div>
+  <div class="card">
+    <div class="riddle">
+      "No soy un bosque, pero tengo árboles.<br>
+      No soy un palacio, pero tengo estatuas.<br>
+      Las flores me visten, las parejas me eligen,<br>
+      y dicen que soy el jardín más romántico que existe."
+    </div>
+    <p style="font-size:.82rem;margin-top:10px;">Ve allí y encuentra el siguiente QR</p>
+  </div>
+  <div class="wordsearch-wrap">
+    <div class="ws-label">Sigue descifrando</div>
+    <div class="wordsearch-grid" id="grid-2"></div>
+  </div>
+  <div class="progress">
+    <div class="dot done"></div><div class="dot"></div><div class="dot"></div>
+  </div>
+  <div class="scanner-area" id="sa-2" onclick="startScan(2)">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+    <div class="scan-line"></div>
+    <video class="qr-video" id="qv-2" playsinline></video>
+    <div id="sui-2">
+      <svg width="36" height="36"><use href="#ico-camera"/></svg>
+      <div class="scanner-label">Escanear QR</div>
+    </div>
+  </div>
+  <p class="small-note">Toca el escáner cuando estés en el sitio</p>
+</div>
+
+<!-- ====== SCREEN 3 ====== -->
+<div class="screen" id="screen-3">
+  <span class="step-badge">Pista 3 de 3</span>
+  <div class="icon-wrap" style="margin-bottom:4px;">
+    <svg width="52" height="52" style="animation:burst .6s cubic-bezier(.34,1.56,.64,1)"><use href="#ico-star"/></svg>
+  </div>
+  <h2>Segunda parte<br>descifrada</h2>
+  <div class="reveal-line"></div>
+  <div class="card">
+    <div class="riddle">
+      "Cruzo el Turia como su hermano mayor,<br>
+      pero junto a un jardín de señorial color.<br>
+      Los leones me guardan, los enamorados me pisan,<br>
+      y al final del camino… alguien te espera con una sonrisa."
+    </div>
+    <p style="font-size:.82rem;margin-top:10px;">El último lugar te espera</p>
+  </div>
+  <div class="wordsearch-wrap">
+    <div class="ws-label">Una última parte</div>
+    <div class="wordsearch-grid" id="grid-3"></div>
+  </div>
+  <div class="progress">
+    <div class="dot done"></div><div class="dot done"></div><div class="dot"></div>
+  </div>
+  <div class="scanner-area" id="sa-3" onclick="startScan(3)">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+    <div class="scan-line"></div>
+    <video class="qr-video" id="qv-3" playsinline></video>
+    <div id="sui-3">
+      <svg width="36" height="36"><use href="#ico-camera"/></svg>
+      <div class="scanner-label">Escanear QR</div>
+    </div>
+  </div>
+  <p class="small-note">El último QR te espera</p>
+</div>
+
+<!-- ====== SCREEN 4: FINAL ====== -->
+<div class="screen" id="screen-4">
+  <div class="icon-wrap">
+    <svg class="icon-ring" width="80" height="80"><use href="#ico-ring"/></svg>
+  </div>
+  <h1 style="margin-top:4px;">Lo has<br><em>conseguido</em></h1>
+  <div class="deco-diamond"><div class="diamond-shape"></div></div>
+  <div class="wordsearch-wrap">
+    <div class="wordsearch-grid" id="grid-final"></div>
+  </div>
+  <div class="final-phrase">¿PUEDO SER<br>TU NOVIO?</div>
+  <div class="deco-line"></div>
+  <p style="margin-top:8px;">Todo tiene un sentido.<br>Ahora ya lo sabes.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script>
+// PETALS
+const pc=document.getElementById('petals');
+for(let i=0;i<18;i++){
+  const p=document.createElement('div');p.className='petal';
+  p.style.cssText=`left:${Math.random()*100}%;animation-duration:${4+Math.random()*6}s;animation-delay:${Math.random()*8}s;width:${8+Math.random()*10}px;height:${10+Math.random()*14}px;`;
+  pc.appendChild(p);
+}
+
+// ---- PASSWORD ----
+// Accepted formats: 06/02/2026 · 06022026 · 6/2/2026 · 06-02-2026
+const VALID_CODES = ['06022026','6022026','06/02/2026','6/2/2026','06-02-2026','6-2-2026','060226','06/02/26','6/2/26','06-02-26','6-2-26'];
+
+function formatPwInput(el){
+  let raw=el.value.replace(/\D/g,'').slice(0,8);
+  let formatted=raw;
+  if(raw.length>2) formatted=raw.slice(0,2)+'/'+raw.slice(2);
+  if(raw.length>4) formatted=raw.slice(0,2)+'/'+raw.slice(2,4)+'/'+raw.slice(4);
+  el.value=formatted;
+  el.classList.remove('error');
+  document.getElementById('pw-error').classList.remove('show');
+}
+
+function handlePwKey(e){
+  if(e.key==='Enter') checkPassword();
+}
+
+function checkPassword(){
+  const raw=document.getElementById('pw-input').value.replace(/\D/g,'');
+  const val=document.getElementById('pw-input').value.trim();
+  const ok=VALID_CODES.includes(raw)||VALID_CODES.includes(val);
+  if(ok){
+    document.getElementById('pw-input').classList.add('success');
+    setTimeout(()=>showIntro(),500);
+  } else {
+    const inp=document.getElementById('pw-input');
+    inp.classList.add('error');
+    document.getElementById('pw-error').classList.add('show');
+    setTimeout(()=>inp.classList.remove('error'),500);
+  }
+}
+
+function showInstructions(){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-intro').classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function showIntro(){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-msg').classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ---- WORD SEARCH ----
+const PHRASE='¿PUEDO SER TU NOVIO?';
+const COLS=10;
+const NOISE='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const STEPS={1:[0,1,2,3,4,5],2:[7,8,9,11,12],3:[14,15,16,17,18,19]};
+const SPACES=new Set([6,10,13]);
+let allCells={};let timers={};
+
+function rnd(){return NOISE[Math.floor(Math.random()*NOISE.length)];}
+
+function buildGrid(id,revealed){
+  const wrap=document.getElementById(id);
+  wrap.innerHTML='';
+  const cellSize = Math.min(28, Math.floor((window.innerWidth - 48) / COLS));
+  wrap.style.gridTemplateColumns=`repeat(${COLS},${cellSize}px)`;
+  allCells[id]=[];
+  // also set cell size via CSS var
+  wrap.style.setProperty('--cs', cellSize+'px');
+  for(let i=0;i<PHRASE.length;i++){
+    const ch=PHRASE[i];
+    if(SPACES.has(i)){
+      const s=document.createElement('div');s.className='ws-cell space';
+      wrap.appendChild(s);allCells[id][i]=null;continue;
+    }
+    const cell=document.createElement('div');cell.className='ws-cell';
+    let lit=false;
+    for(let s=1;s<=revealed;s++){if(STEPS[s]&&STEPS[s].includes(i)){lit=true;break;}}
+    if(lit){cell.textContent=ch;cell.classList.add('lit');}
+    else{
+      cell.textContent=rnd();
+      const k=id+'-'+i;
+      timers[k]=setInterval(()=>{
+        if(!cell.classList.contains('lit'))cell.textContent=rnd();
+        else{clearInterval(timers[k]);delete timers[k];}
+      },140);
+    }
+    wrap.appendChild(cell);allCells[id][i]=cell;
+  }
+}
+
+function revealStep(id,step){
+  (STEPS[step]||[]).forEach((i,idx)=>{
+    setTimeout(()=>{
+      const cell=allCells[id]&&allCells[id][i];if(!cell)return;
+      const k=id+'-'+i;
+      if(timers[k]){clearInterval(timers[k]);delete timers[k];}
+      cell.textContent=PHRASE[i];cell.classList.add('lit');
+    },idx*130);
+  });
+}
+
+function buildAllGrids(){
+  buildGrid('grid-1',0);buildGrid('grid-2',1);
+  buildGrid('grid-3',2);buildGrid('grid-final',3);
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  buildAllGrids();
+  // focus password input
+  setTimeout(()=>document.getElementById('pw-input').focus(),400);
+});
+
+// ---- NAVIGATION ----
+function goTo(n){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+n).classList.add('active');
+  window.scrollTo(0,0);
+  if(n===2)setTimeout(()=>revealStep('grid-2',1),500);
+  if(n===3)setTimeout(()=>revealStep('grid-3',2),500);
+  if(n===4){
+    const gap=130;
+    setTimeout(()=>revealStep('grid-final',1),400);
+    setTimeout(()=>revealStep('grid-final',2),400+STEPS[1].length*gap+400);
+    setTimeout(()=>revealStep('grid-final',3),400+(STEPS[1].length+STEPS[2].length)*gap+800);
+  }
+}
+
+// ---- QR SCANNER ----
+const QR_KEYS={1:'PISTA1',2:'PISTA2',3:'PISTA3'};
+let activeStream=null;
+
+function startScan(step){
+  const video=document.getElementById('qv-'+step);
+  const ui=document.getElementById('sui-'+step);
+  if(activeStream)activeStream.getTracks().forEach(t=>t.stop());
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})
+    .then(stream=>{
+      activeStream=stream;
+      video.srcObject=stream;video.style.display='block';
+      if(ui)ui.style.display='none';
+      video.play();
+      const canvas=document.createElement('canvas');
+      const ctx=canvas.getContext('2d');
+      const iv=setInterval(()=>{
+        if(video.readyState===video.HAVE_ENOUGH_DATA){
+          canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+          ctx.drawImage(video,0,0);
+          const img=ctx.getImageData(0,0,canvas.width,canvas.height);
+          const code=jsQR(img.data,img.width,img.height);
+          if(code&&code.data===QR_KEYS[step]){
+            clearInterval(iv);stream.getTracks().forEach(t=>t.stop());
+            onQRSuccess(step);
+          }
+        }
+      },300);
+    })
+    .catch(()=>{
+      if(ui)ui.innerHTML='<svg width="36" height="36"><use href="#ico-check"/></svg><div class="scanner-label" style="color:var(--rose);margin-top:6px">Continuar</div>';
+      document.getElementById('sa-'+step).onclick=()=>onQRSuccess(step);
+    });
+}
+
+function onQRSuccess(step){
+  if(step===1)setTimeout(()=>goTo(2),300);
+  if(step===2)setTimeout(()=>goTo(3),300);
+  if(step===3)setTimeout(()=>goTo(4),300);
+}
+</script>
+</body>
+</html>
